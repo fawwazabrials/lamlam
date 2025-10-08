@@ -6,7 +6,6 @@ from selenium.webdriver.common.by import By
 from simpleeval import simple_eval
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
-import json
 
 driver = uc.Chrome(
     use_subprocess=False,
@@ -133,6 +132,7 @@ while True:
         else:
             url = f"https://www.lamudi.co.id/jual/?min-price={lower_bound_price}&max-price={upper_bound_price}&priceCurrency=IDR&sorting=price-low&propertyTypes=townhouse%2Crumah-kavling%2Cvila&page={i}"
 
+        print(f"[PAGE] {url}")
         driver.get(url)
         if driver.current_url != url:  # udah abis pagination
             break
@@ -159,6 +159,7 @@ while True:
         )
 
         for link in links:
+            print(f"[DETAIL] {link}")
             driver.get(str(link))
 
             try:
@@ -339,26 +340,28 @@ while True:
                 }
             )
 
-            with open(
-                f"results/lamudi_data_{lower_bound_price}_{upper_bound_price}_{i}.csv",
-                "w",
-                newline="",
-                encoding="utf-8",
-            ) as f:
-                writer = csv.DictWriter(f, fieldnames=FIELD_NAMES)
-                writer.writeheader()
-                writer.writerows(rows)
+        with open(
+            f"results/lamudi_data_{lower_bound_price}_{upper_bound_price}_{i}.csv",
+            "w",
+            newline="",
+            encoding="utf-8",
+        ) as f:
+            writer = csv.DictWriter(f, fieldnames=FIELD_NAMES)
+            writer.writeheader()
+            writer.writerows(rows)
 
-            all_rows += rows
-            with open(
-                "results/lamudi_current_all.csv",
-                "w",
-                newline="",
-                encoding="utf-8",
-            ) as f:
-                writer = csv.DictWriter(f, fieldnames=FIELD_NAMES)
-                writer.writeheader()
-                writer.writerows(all_rows)
+        all_rows += rows
+        with open(
+            "results/lamudi_current_all.csv",
+            "w",
+            newline="",
+            encoding="utf-8",
+        ) as f:
+            writer = csv.DictWriter(f, fieldnames=FIELD_NAMES)
+            writer.writeheader()
+            writer.writerows(all_rows)
+
+        print(f"[CURRENT] Total rows: {len(all_rows)}")
 
     lower_bound_price = upper_bound_price
     upper_bound_price += 50000000
