@@ -1,3 +1,4 @@
+import os
 import re
 import csv
 from typing import Literal
@@ -37,6 +38,14 @@ FIELD_NAMES = [
     "facilities",
     "karakteristik",
 ]
+
+
+def clean_longitude(long: str):
+    return long.removesuffix('"')
+
+
+def clean_address(addr: str):
+    return addr.removeprefix("address: `").removesuffix("`,")
 
 
 def parse_map_script(script_content: str):
@@ -122,10 +131,55 @@ def crack_captcha(
     return False
 
 
+def read_existing_file(filepath: str):
+    local_all_rows = []
+    with open(filepath, mode="r", newline="") as file:
+        csv_reader = csv.reader(file)
+        for idx, row in enumerate(csv_reader):
+            if idx == 0:
+                continue
+            local_all_rows.append(
+                {
+                    "link": row[0],
+                    "main_title": row[1],
+                    "price": row[2],
+                    "seller": row[3],
+                    "latitude": row[4],
+                    "longitude": clean_longitude(row[5]),
+                    "province": row[6],
+                    "locality": row[7],
+                    "district": row[8],
+                    "address": clean_address(row[9]),
+                    "postcode": row[10],
+                    "bedroom_count": row[11],
+                    "bathroom_count": row[12],
+                    "property_area": row[13],
+                    "property_type": row[14],
+                    "operation_type": row[15],
+                    "parking_spaces": row[16],
+                    "plot_area": row[17],
+                    "listing_date": row[18],
+                    "description": row[19],
+                    "facilities": row[20],
+                    "karakteristik": row[21],
+                }
+            )
+    return local_all_rows
+
+
 lower_bound_price = 50_000_000
 upper_bound_price = 100_000_000
 while True:
     for i in range(1, 51):
+        filename = (
+            f"results/lamudi_data_{lower_bound_price}_{upper_bound_price}_{i}.csv"
+        )
+        if os.path.exists(filename):
+            local_rows = read_existing_file(filename)
+            all_rows += local_rows
+            print("Skip because file exists")
+            continue
+
         rows = []
         if i == 1:
             url = f"https://www.lamudi.co.id/jual/?min-price={lower_bound_price}&max-price={upper_bound_price}&priceCurrency=IDR&sorting=price-low&propertyTypes=townhouse%2Crumah-kavling%2Cvila"
@@ -135,6 +189,7 @@ while True:
         print(f"[PAGE] {url}")
         driver.get(url)
         if driver.current_url != url:  # udah abis pagination
+            print("masuk jir")
             break
 
         try:
@@ -159,6 +214,9 @@ while True:
         )
 
         for link in links:
+            if isinstance(link, str) and "/proyek/" in link:
+                continue
+
             print(f"[DETAIL] {link}")
             driver.get(str(link))
 
@@ -320,11 +378,11 @@ while True:
                     "main_title": main_title,
                     "price": price,
                     "latitude": map_data["latitude"],
-                    "longitude": map_data["longitude"],
+                    "longitude": clean_longitude(map_data["longitude"]),
                     "province": map_data["province"],
                     "locality": map_data["locality"],
                     "district": map_data["district"],
-                    "address": map_data["address"],
+                    "address": clean_address(map_data["address"]),
                     "postcode": map_data["postcode"],
                     "bedroom_count": bedroom_count,
                     "bathroom_count": bathroom_count,
